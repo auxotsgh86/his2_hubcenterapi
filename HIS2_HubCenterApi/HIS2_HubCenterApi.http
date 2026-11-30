@@ -1,0 +1,6 @@
+@HIS2_HubCenterApi_HostAddress = http://localhost:5079
+
+GET {{HIS2_HubCenterApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,26 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedHosts": "*",
+  "ArmHub": {
+    "RequireAuthentication": false,
+    "Clients": [
+      {
+        "Name": "ARM",
+        "Role": "Publisher",
+        "SystemId": "HIS2_ARM_V2",
+        "KeyHash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "Name": "HIS2_MRA",
+        "Role": "Subscriber",
+        "SystemId": "HIS2_MRA",
+        "KeyHash": "1111111111111111111111111111111111111111111111111111111111111111"
+      }
+    ]
+  }
+}
