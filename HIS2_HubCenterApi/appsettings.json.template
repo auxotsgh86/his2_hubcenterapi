@@ -10,16 +10,16 @@
     "RequireAuthentication": false,
     "Clients": [
       {
-        "Name": "ARM",
+        "Name": "HIS2_ARM_V2",
         "Role": "Publisher",
         "SystemId": "HIS2_ARM_V2",
-        "KeyHash": "0000000000000000000000000000000000000000000000000000000000000000"
+        "KeyHash": "<64 字元 KeyHash：由 tools/New-ArmHubKey.ps1 第 1 段產生>"
       },
       {
         "Name": "HIS2_MRA",
         "Role": "Subscriber",
         "SystemId": "HIS2_MRA",
-        "KeyHash": "1111111111111111111111111111111111111111111111111111111111111111"
+        "KeyHash": "<64 字元 KeyHash：由 tools/New-ArmHubKey.ps1 第 1 段產生>"
       }
     ]
   }
