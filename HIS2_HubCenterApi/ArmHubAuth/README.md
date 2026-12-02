@@ -158,21 +158,22 @@ sequenceDiagram
 把步驟 1 的清單轉成 `Name:Role:SystemId` 格式（SystemId 和 Name 相同時可以省略），用逗號隔開，在 `pwsh` 裡執行：
 
 ```powershell
-pwsh .\tools\New-ArmHubKey.ps1 -Client "ARM:Publisher:HIS2_ARM_V2,HIS2_MRA:Subscriber,HIS2_OPD:Subscriber"
+pwsh .\tools\New-ArmHubKey.ps1 -Client "HIS2_ARM_V2:Publisher,HIS2_MRA:Subscriber,HIS2_OPD:Subscriber" -ArmHubUrl https://hub.his2.internal/armhub
 ```
 
 常用參數：
 
 | 參數 | 用途 |
 |---|---|
-| `-Client` | 連線端清單（必填） |
+| `-Client` | 連線端清單（必填）。建議 Name 直接用系統代號（如 `HIS2_ARM_V2:Publisher`），讓 Name 與 SystemId 相同 |
+| `-ArmHubUrl` | ArmHub 網址，會寫進輸出的 `SignalR` 區段。預設 `https://hub.his2.internal/armhub` |
 | `-IisSiteFormat` | 子系統在 IIS 的站台路徑格式，`{0}` 代入 Name。預設 `Default Web Site/{0}`；若子系統是獨立站台，改用 `'{0}'` |
 | `-RequireAuthentication` | 讓輸出的 HubCenter 設定直接是 `true`。**第一次設定不要加**；Hub 已經強制驗證後重新產生全部金鑰時才加 |
 | `-OutFile keys.json` | 另存一份含明文 Key 的 JSON，方便交付。交付完一定要刪除 |
 
 ### 看懂輸出
 
-工具會依「要貼到哪裡」分成三段（Key 與 KeyHash 每次執行都不同）：
+工具會依「要貼到哪裡」分成四段（Key 與 KeyHash 每次執行都不同）：
 
 ```
 ════ 1. HubCenter：取代 appsettings.json 的 ArmHub 區段（只含雜湊，可進版控）════
@@ -180,20 +181,38 @@ pwsh .\tools\New-ArmHubKey.ps1 -Client "ARM:Publisher:HIS2_ARM_V2,HIS2_MRA:Subsc
   "ArmHub": {
     "RequireAuthentication": false,
     "Clients": [
-      { "Name": "ARM", "Role": "Publisher", "SystemId": "HIS2_ARM_V2", "KeyHash": "9F86D0..." },
+      { "Name": "HIS2_ARM_V2", "Role": "Publisher", "SystemId": "HIS2_ARM_V2", "KeyHash": "9F86D0..." },
       { "Name": "HIS2_MRA", "Role": "Subscriber", "SystemId": "HIS2_MRA", "KeyHash": "60303A..." },
       ...
     ]
   }
 }
 
-════ 2. ARM 中心（Publisher）：ARM，SystemId=HIS2_ARM_V2 ════
+════ 2. ARM 中心（Publisher）：HIS2_ARM_V2，SystemId=HIS2_ARM_V2 ════
 擇一：
-(A) 伺服器上的 appsettings.Production.json ...
+(A) ARM 伺服器上的 appsettings.json（不進版控）：以下列內容取代 SignalR 區段
+{
+  "SignalR": {
+    "ArmHubUrl": "https://hub.his2.internal/armhub",
+    "AccessKey": "O6CqOjgW..."
+  }
+}
 (B) Linux systemd：...
 
 ════ 3. 子系統（Subscriber）：HIS2_MRA，SystemId=HIS2_MRA ════
-到 HIS2_MRA 的 IIS 主機，以「系統管理員」開啟 PowerShell，整段貼上執行...
+擇一：
+(A) HIS2_MRA 伺服器上的 appsettings.json（不進版控）：以下列內容取代 SignalR 區段
+{
+  "SignalR": {
+    "ArmHubUrl": "https://hub.his2.internal/armhub",
+    "AccessKey": "kT78coiL..."
+  }
+}
+(B) IIS 站台環境變數：到 HIS2_MRA 的 IIS 主機，以「系統管理員」開啟 PowerShell，整段貼上執行...
+
+════ 4. template 用的假值（可進版控，不含任何金鑰）════
+HubCenter 的 appsettings.json.template：...
+HIS2_ARM_V2（Publisher）/ HIS2_MRA（Subscriber）的 appsettings.json.template：...
 
 ════ 完成後確認 ════
 ...
@@ -203,7 +222,8 @@ pwsh .\tools\New-ArmHubKey.ps1 -Client "ARM:Publisher:HIS2_ARM_V2,HIS2_MRA:Subsc
 |---|---|---|---|
 | 1. HubCenter | HubCenter 管理者 | 否 | [步驟 3](#步驟-3把雜湊登錄到-hubcenter) |
 | 2. ARM 中心 | ARM 管理者 | **是** | [步驟 4](#步驟-4把金鑰交給-arm-中心) |
-| 3. 子系統 | 各子系統的 IIS 管理者 | **是** | [步驟 5](#步驟-5把金鑰交給各子系統) |
+| 3. 子系統 | 各子系統的管理者 | **是** | [步驟 5](#步驟-5把金鑰交給各子系統) |
+| 4. template 假值 | 各專案的維護者 | 否 | 更新各 repo 的 `appsettings.json.template` |
 
 ⚠ **這個畫面請保持開著，或使用 `-OutFile` 存檔**。關掉之後明文 Key 就找不回來了，只能重新產生。
 
@@ -222,7 +242,7 @@ pwsh .\tools\New-ArmHubKey.ps1 -Client "ARM:Publisher:HIS2_ARM_V2,HIS2_MRA:Subsc
 ✅ **成功的樣子**：
 
 ```
-ArmHub 驗證設定：RequireAuthentication=False，已登錄 3 個連線端：ARM(Publisher, HIS2_ARM_V2), HIS2_MRA(Subscriber, HIS2_MRA), HIS2_OPD(Subscriber, HIS2_OPD)
+ArmHub 驗證設定：RequireAuthentication=False，已登錄 3 個連線端：HIS2_ARM_V2(Publisher, HIS2_ARM_V2), HIS2_MRA(Subscriber, HIS2_MRA), HIS2_OPD(Subscriber, HIS2_OPD)
 ArmHub 未強制驗證（RequireAuthentication=false），匿名連線仍允許。確認所有連線端皆已帶金鑰後請改為 true
 ```
 
@@ -244,15 +264,19 @@ ArmHub 未強制驗證（RequireAuthentication=false），匿名連線仍允許�
 
 ARM 中心從設定 `SignalR:AccessKey` 讀取金鑰。依輸出第 2 段，**擇一**設定：
 
-**(A) 用設定檔**：在 ARM 伺服器的 `appsettings.Production.json` 合併這段（此檔不可進版控，並限制檔案權限）：
+**(A) 用設定檔**：以輸出的內容取代 ARM 伺服器上 `appsettings.json` 的 `SignalR` 區段。
+這份 `appsettings.json` 不可進版控（repo 裡只放填假值的 `appsettings.json.template`），並限制檔案權限：
 
 ```json
 {
   "SignalR": {
+    "ArmHubUrl": "https://hub.his2.internal/armhub",
     "AccessKey": "<ARM 的 Key>"
   }
 }
 ```
+
+> 發佈時會帶上**建置機**上的 `appsettings.json`。換建置機或用錯環境的設定建置，會把正式環境的金鑰蓋掉。
 
 **(B) Linux systemd**：在服務單元的 `[Service]` 區段加上這行，然後重新載入並重啟：
 
@@ -272,14 +296,22 @@ sudo systemctl daemon-reload && sudo systemctl restart <服務名稱>
 
 ## 步驟 5：把金鑰交給各子系統
 
-每個子系統都要做一次：
+每個子系統都要做一次。依輸出第 3 段中**屬於這個子系統**的那一段，**擇一**設定：
+
+**(A) 用設定檔**：以輸出的 JSON 取代該子系統伺服器上 `appsettings.json` 的 `SignalR` 區段（同樣不可進版控），然後回收該站台的應用程式集區。
+
+**(B) IIS 站台環境變數**：
 
 1. 登入該子系統的 IIS 主機，**以系統管理員身分**開啟 PowerShell。
-2. 把輸出第 3 段中**屬於這個子系統**的那一整段指令貼上執行。
-   它會在 IIS 站台的 ASP.NET Core 環境變數加上 `SignalR__AccessKey`，重複執行會覆蓋舊值。
+2. 把那一整段指令貼上執行。
+   它會在 IIS 站台的 ASP.NET Core 環境變數加上 `SignalR__AccessKey`，重複執行會覆蓋舊值，重新部署也不會被蓋掉。
    如果站台路徑不是 `Default Web Site/<Name>`，先修改指令開頭的 `$site`。
 3. 看到 `已設定 <站台> 的 SignalR__AccessKey` 後，回收該站台的應用程式集區（或重啟站台），讓設定生效。
-4. 查看該子系統的 log。
+
+兩種都設了的話，環境變數優先。設定完查看該子系統的 log。
+
+> 子系統另外還需要 `ArmClientOptions`（ARM 網址、Valkey 唯讀連線等），請用 HIS2_ARM_V2 repo 的
+> `HIS2_ARM_KeyDB_Client/tools/New-ArmClientSettings.ps1` 產生。
 
 ✅ **成功的樣子**：依序出現
 `ArmNotificationObserver 已連線至 ArmHub` → `已加入 Group sys:<SystemId>`。
@@ -473,7 +505,7 @@ HubCenter `appsettings.json`：
   "ArmHub": {
     "RequireAuthentication": false,
     "Clients": [
-      { "Name": "ARM",      "Role": "Publisher",  "SystemId": "HIS2_ARM_V2", "KeyHash": "<64 字元 hex>" },
+      { "Name": "HIS2_ARM_V2", "Role": "Publisher",  "SystemId": "HIS2_ARM_V2", "KeyHash": "<64 字元 hex>" },
       { "Name": "HIS2_MRA", "Role": "Subscriber", "SystemId": "HIS2_MRA",    "KeyHash": "<64 字元 hex>" }
     ]
   }
