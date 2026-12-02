@@ -164,7 +164,7 @@ Write-Host "`n════ 4. template 用的假值（可進版控，不含任�
 Write-Host 'HubCenter 的 appsettings.json.template：' -ForegroundColor Green
 [ordered]@{
     ArmHub = [ordered]@{
-        RequireAuthentication = $true
+        RequireAuthentication = [bool]$RequireAuthentication
         Clients               = @($entries | ForEach-Object {
             [ordered]@{ Name = $_.Name; Role = $_.Role; SystemId = $_.SystemId; KeyHash = '<64 字元 KeyHash：由 New-ArmHubKey.ps1 第 1 段產生>' }
         })
