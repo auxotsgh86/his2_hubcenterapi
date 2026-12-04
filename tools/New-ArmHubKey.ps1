@@ -8,7 +8,8 @@
   4. template 用的假值（可進版控）
 
 子系統的 ArmClientOptions（ARM 網址、Valkey 唯讀連線等）不在此腳本範圍，
-請用 HIS2_ARM_V2 repo 的 HIS2_ARM_KeyDB_Client/tools/New-ArmClientSettings.ps1。
+請用 HIS2_ARM_V2 repo 的 tools/ArmSecretTool（C# console）。
+只為單一系統產生 ArmHub 金鑰時，ArmSecretTool 的 arm / subsystem --generate access-key 也能產生。
 
 .PARAMETER Client
 連線端清單，格式 "Name:Role" 或 "Name:Role:SystemId"（省略 SystemId 時同 Name）。
