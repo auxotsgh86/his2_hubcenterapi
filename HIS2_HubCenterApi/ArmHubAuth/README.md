@@ -310,8 +310,11 @@ sudo systemctl daemon-reload && sudo systemctl restart <服務名稱>
 
 兩種都設了的話，環境變數優先。設定完查看該子系統的 log。
 
-> 子系統另外還需要 `ArmClientOptions`（ARM 網址、Valkey 唯讀連線等），請用 HIS2_ARM_V2 repo 的
-> `HIS2_ARM_KeyDB_Client/tools/New-ArmClientSettings.ps1` 產生。
+> 子系統另外還需要 `ArmClientOptions`（SystemPassword、Valkey 唯讀連線等），請用 HIS2_ARM_V2 repo 的
+> [`tools/ArmSecretTool`](https://github.com/auxotsgh86/HIS2_ARM_V2/blob/main/tools/ArmSecretTool/README.md) 產生。
+> 只為**單一**系統產生或換發 ArmHub 金鑰時，也可以直接用 ArmSecretTool（不需 PowerShell 7）：
+> ARM 用 `arm --generate access-key --armhub-url …`，子系統用 `subsystem … --generate access-key`。
+> 兩者產生的金鑰格式與雜湊方式相同，輸出的 HubCenter `Clients` 項目可直接貼上。
 
 ✅ **成功的樣子**：依序出現
 `ArmNotificationObserver 已連線至 ArmHub` → `已加入 Group sys:<SystemId>`。
